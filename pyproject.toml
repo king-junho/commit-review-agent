@@ -1,0 +1,38 @@
+[project]
+name = "commit-review-agent"
+version = "0.1.0"
+description = "커밋 AI 리뷰·개선 추적·Notion 회고 자동화 CLI"
+requires-python = ">=3.12"
+dependencies = [
+    "typer>=0.12",
+    "python-dotenv>=1.0",
+    "pydantic>=2.7",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+cra = "cra.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "cra"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint.per-file-ignores]
+"src/cra/cli.py" = ["B008"]  # Typer는 Option()을 기본값 위치에 쓰는 것이 표준 사용법

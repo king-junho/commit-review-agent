@@ -1,0 +1,41 @@
+{
+  "summary": "calc.py에 나눗셈 함수 div를 추가했다.",
+  "findings": [
+    {
+      "file_path": "calc.py",
+      "line_start": 5,
+      "line_end": 6,
+      "evidence": "def div(a, b):\n    return a / b",
+      "problem": "b가 0이면 ZeroDivisionError가 그대로 호출자에게 전파된다.",
+      "reason": "기대 동작에 0으로 나눌 때의 처리가 정의되어 있지 않아 호출자마다 다르게 대응하게 된다.",
+      "suggestion": "b == 0일 때 의미 있는 ValueError를 발생시키거나 반환 규칙을 문서화한다.",
+      "verification": "div(1, 0) 호출 시 기대한 예외와 메시지가 나오는지 확인한다.",
+      "severity": "medium",
+      "category": "bug"
+    },
+    {
+      "file_path": "calc.py",
+      "line_start": 1,
+      "line_end": 1,
+      "evidence": "def add(a, b):",
+      "problem": "인자 타입 힌트가 없다.",
+      "reason": "숫자가 아닌 값이 들어와도 정적 검사로 잡을 수 없다.",
+      "suggestion": "def add(a: float, b: float) -> float: 처럼 타입 힌트를 추가한다.",
+      "verification": "mypy 또는 pyright를 실행해 경고가 없는지 확인한다.",
+      "severity": "low",
+      "category": "readability"
+    },
+    {
+      "file_path": "calc.py",
+      "line_start": 8,
+      "line_end": 8,
+      "evidence": "return round(a / b, 2)",
+      "problem": "(예제용 환각 근거) 반올림 자릿수가 고정되어 있다.",
+      "reason": "이 코드는 실제 파일에 없다. 근거 검사가 not_found로 걸러내는지 보여주기 위한 항목이다.",
+      "suggestion": "자릿수를 인자로 받는다.",
+      "verification": "근거 검사 결과가 not_found인지 확인한다.",
+      "severity": "low",
+      "category": "design"
+    }
+  ]
+}
