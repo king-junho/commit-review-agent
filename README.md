@@ -168,6 +168,16 @@ Addresses: F-1
 ## 설정
 
 환경변수 또는 프로젝트의 `.env`에서 읽습니다. 이미 export한 값이 우선하고, 변수 이름은 `.env.example`에 있습니다.
+`.env`는 명령을 실행한 폴더가 아니라 **cra 프로젝트 루트**에서 찾습니다. 그래서 대상 저장소 폴더에서 실행해도
+그 저장소의 `.env`를 읽지 않습니다. 다른 위치를 쓰려면 `CRA_ENV_FILE`로 지정합니다.
+
+어느 폴더에서든 `cra`로 실행하려면 셸 설정(`~/.zshrc`)에 다음을 추가합니다.
+
+```sh
+alias cra='uv run --project ~/IdeaProjects/commit-review-agent cra'
+```
+
+그러면 대상 저장소에서 `cra hook install`, `cra task add ... --start`처럼 `-r` 없이 쓸 수 있습니다(기본값이 현재 폴더).
 
 | 변수 | 설명 |
 |---|---|

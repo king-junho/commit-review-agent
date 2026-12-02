@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from cra.config import env_file_path
 from cra.git_collect import _git
 
 HOOK_MARK = "# cra-hook"
@@ -39,7 +40,7 @@ class HookEnv:
 
 
 def current_env(home: Path) -> HookEnv:
-    env_file = Path(os.environ.get("CRA_ENV_FILE") or ".env").resolve()
+    env_file = env_file_path()
     claude = shutil.which("claude")
     return HookEnv(sys.executable, home.resolve(), env_file, str(Path(claude).parent) if claude else None)
 

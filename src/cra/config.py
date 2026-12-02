@@ -19,12 +19,32 @@ BILLING_CONFLICT_PREFIX = "CLAUDE_CODE_USE_"  # CLAUDE_CODE_USE_BEDROCK, _VERTEX
 _NOTION_ID_RE = re.compile(r"^[0-9a-fA-F]{32}$")
 
 
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]  # src/cra/config.py → 저장소 루트
+
+
+def default_env_file() -> Path:
+    """기본 `.env` 위치. 명령을 실행한 폴더와 상관없이 항상 같은 파일을 가리킨다.
+
+    소스 체크아웃(`uv sync`)에서 실행하면 cra 프로젝트 루트의 `.env`, 패키지로 설치했으면 `DEFAULT_HOME/.env`.
+    현재 폴더 기준으로 찾으면 대상 저장소에서 실행했을 때 그 저장소의 `.env`를 읽게 된다.
+    """
+    if (_PROJECT_ROOT / "pyproject.toml").is_file():
+        return _PROJECT_ROOT / ".env"
+    return DEFAULT_HOME / ".env"
+
+
+def env_file_path() -> Path:
+    """`CRA_ENV_FILE`이 있으면 그 경로, 없으면 `default_env_file()`. 항상 절대 경로."""
+    value = os.environ.get("CRA_ENV_FILE")
+    return (Path(value).expanduser() if value else default_env_file()).resolve()
+
+
 def load_env_file() -> Path | None:
     """`.env`를 읽는다. 이미 export된 환경변수가 우선한다(override=False).
 
-    `CRA_ENV_FILE`로 경로를 바꿀 수 있다(테스트에서 프로젝트 .env를 읽지 않기 위해 사용).
+    위치는 `env_file_path()`. `CRA_ENV_FILE`로 바꿀 수 있다(테스트에서 프로젝트 .env를 읽지 않기 위해 사용).
     """
-    path = Path(os.environ.get("CRA_ENV_FILE") or ".env")
+    path = env_file_path()
     if path.is_file():
         load_dotenv(path, override=False)
         return path
