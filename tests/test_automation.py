@@ -162,6 +162,43 @@ def test_notion_enqueue_while_running_reruns_after(conn):
     assert job_row(conn, jid)["state"] == "done"
 
 
+def test_notion_fail_while_rerun_requeues_with_latest_content(conn):
+    t = tasks.add_task(conn, "t", "g", "e")
+    jid = jobs.enqueue_notion(conn, t.id, now=T0)
+    job = jobs.claim(conn, "w", ("notion",), now=T0)
+    jobs.enqueue_notion(conn, t.id, now=T0)  # 처리 중에 회고가 바뀜 → rerun=1
+    jobs.fail(conn, job, "w", "요청 오류 (본문이 너무 김)", now=T0)
+    row = job_row(conn, jid)
+    assert (row["state"], row["rerun"], row["attempts"]) == ("queued", 0, 0)  # 바뀐 내용으로 다시 시도
+    assert "본문이 너무 김" in row["last_error"]  # 이전 오류는 남김
+
+    job = jobs.claim(conn, "w", ("notion",), now=T0)
+    jobs.fail(conn, job, "w", "같은 오류", now=T0)
+    assert job_row(conn, jid)["state"] == "failed"  # 그 뒤 새 요청이 없으면 그대로 실패
+
+
+def test_notion_defer_while_rerun_does_not_run_extra_time(conn):
+    t = tasks.add_task(conn, "t", "g", "e")
+    jid = jobs.enqueue_notion(conn, t.id, now=T0)
+    job = jobs.claim(conn, "w", ("notion",), now=T0)
+    jobs.enqueue_notion(conn, t.id, now=T0)  # rerun=1
+    assert jobs.retry_or_fail(conn, job, "w", "rate limited", now=T0) == "retry"
+    row = job_row(conn, jid)
+    assert (row["state"], row["rerun"]) == ("queued", 0)  # 재시도 때 최신 내용을 읽으므로 예약 불필요
+
+    job = jobs.claim(conn, "w", ("notion",), now=T0 + timedelta(minutes=6))
+    jobs.complete(conn, job, "w", "ok", now=T0 + timedelta(minutes=6))
+    assert job_row(conn, jid)["state"] == "done"  # 쓸데없이 한 번 더 돌지 않음
+
+
+def test_review_fail_is_final(conn, repo):
+    sha = commit(repo)
+    jid, _ = jobs.enqueue_review(conn, repo.path.resolve(), sha)
+    job = jobs.claim(conn, "w", ("review",), now=T0)
+    jobs.fail(conn, job, "w", "커밋 없음", now=T0)
+    assert job_row(conn, jid)["state"] == "failed"
+
+
 # ------------------------------------------------------------ worker: 리뷰
 
 

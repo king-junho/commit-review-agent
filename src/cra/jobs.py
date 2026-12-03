@@ -166,10 +166,12 @@ def _finish(conn: sqlite3.Connection, job: Job, owner: str, now: datetime, **fie
             f"UPDATE job SET {sets} WHERE id = ? AND lease_owner = ? AND state = 'running'",
             (*fields.values(), job.id, owner),
         )
-        if cur.rowcount == 1 and fields.get("state") == "done":
-            # 실행 중에 다시 요청된 Notion 작업은 한 번 더 돈다
+        if cur.rowcount == 1 and fields.get("state") in ("done", "failed"):
+            # 실행 중에 다시 요청된(rerun=1) Notion 작업은 끝난 뒤 최신 내용으로 한 번 더 돈다.
+            # 실패로 끝났어도 그 뒤에 내용이 바뀌었으므로 enqueue_notion과 같이 큐로 되돌린다(이전 오류는 남김).
             conn.execute(
-                "UPDATE job SET state = 'queued', rerun = 0, attempts = 0 WHERE id = ? AND rerun = 1",
+                "UPDATE job SET state = 'queued', rerun = 0, attempts = 0, not_before = NULL, "
+                "wait_reason = NULL WHERE id = ? AND rerun = 1",
                 (job.id,),
             )
     return cur.rowcount == 1
@@ -211,13 +213,12 @@ def defer(
         wait_reason=reason,
         last_error=error[:1000] if error else None,
         attempts=job.attempts + (1 if count_attempt else 0),
+        rerun=0,  # 큐로 돌아가면 다음 실행에서 최신 내용을 읽으므로 따로 한 번 더 돌 필요 없음
     )
 
 
 def fail(conn, job: Job, owner: str, error: str, *, now: datetime | None = None) -> bool:
-    return _finish(
-        conn, job, owner, now or _now(), state="failed", last_error=error[:1000], not_before=None, rerun=0
-    )
+    return _finish(conn, job, owner, now or _now(), state="failed", last_error=error[:1000], not_before=None)
 
 
 def retry_or_fail(conn, job: Job, owner: str, error: str, *, now: datetime | None = None) -> str:
